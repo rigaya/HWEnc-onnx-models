@@ -80,6 +80,11 @@ PULSE_ONNX = (
     "https://huggingface.co/Phips/PULSE/resolve/88198f08a21166c9b934cdca4760eaf1a250cb9d/onnx/2x_pulse_fast.onnx",
     "_work/pulse/2x_pulse_fast.onnx",
 )
+IVME_FILES = [
+    (f"https://huggingface.co/IvmeLabs/Ivme-Denoise-v1/resolve/a24c28a30e65cee740c65f86166326bf724838cc/{name}",
+     f"_work/ivme/{name}")
+    for name in ("model.safetensors", "modeling_ivmetron.py")
+]
 RESTORMER_FILES = [
     ("https://raw.githubusercontent.com/swz30/Restormer/68dc6ac472db26f16361150cb7a96a1bc87da93f/basicsr/models/archs/restormer_arch.py",
      "_work/restormer/restormer_arch.py"),
@@ -175,6 +180,7 @@ KAIR_MODELS = [
 CONVERT_COMMANDS = [
     ("import_restoration_models.py", ["--models-dir", "{work}/restoration", "--output", "{out}"]),
     ("import_restoration_models.py", ["--models-dir", "{work}/pulse", "--output", "{out}", "--family", "pulse"]),
+    ("export_ivme.py", ["--models-dir", "{work}/ivme", "--output", "{out}/ivme"]),
     ("export_restormer.py", ["--models-dir", "{work}/restormer", "--output", "{out}/restormer"]),
     ("export_vhs_restore.py", ["--models-dir", "{work}/vhs_restore", "--output", "{out}/vhs_restore"]),
     # --- GLSL based (self-contained, read shaders straight from the repos) ---
@@ -358,8 +364,8 @@ def download_phase(output: Path, dry_run: bool) -> None:
     for url, rel_dest in RESTORATION_ONNX + VHS_RESTORE_WEIGHTS:
         download_file(url, output / rel_dest, dry_run)
 
-    print("  PULSEとRestormerのモデルをダウンロード...")
-    for url, rel_dest in [PULSE_ONNX, *RESTORMER_FILES]:
+    print("  PULSE、İvme、Restormerのモデルをダウンロード...")
+    for url, rel_dest in [PULSE_ONNX, *IVME_FILES, *RESTORMER_FILES]:
         download_file(url, output / rel_dest, dry_run)
 
     print("  Downloading EDSR baseline weights...")
@@ -612,6 +618,7 @@ LICENSE_MAP = {
     "fsrcnnx": "fsrcnnx.txt",
     "hdrtvnetpp": "hdrtvnetpp.txt",
     "hdrtvdm": "hdrtvdm.txt",
+    "ivme": "ivme.txt",
     "liveaction": "liveaction.txt",
     "pulse": "pulse.txt",
     "restormer": "restormer.txt",
@@ -686,7 +693,7 @@ def generate_models_json(output: Path, dry_run: bool) -> None:
             entry["frames"] = 5
         if key.endswith("_ycbcr"):
             entry["colorspace"] = "ycbcr"
-        if rel.parts[0] in {"pulse", "restormer"}:
+        if rel.parts[0] in {"ivme", "pulse", "restormer"}:
             entry["colorspace"] = "rgb"
         if rel.parts[0] in {"hdrtvnetpp", "hdrtvdm"}:
             entry["colorspace"] = "rgb"

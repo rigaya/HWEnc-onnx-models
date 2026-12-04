@@ -5,7 +5,7 @@ ONNXモデルのビルドツール群。NVEnc/QSVEncのONNXデインターレー
 `--vpp-onnx-deint`、VHSフィールド修復は`--vpp-vhs-restore`を使用する。
 モデルの内部台帳は`onnx_deint_models.json`を共有する。
 
-`--vpp-onnx`向け33ファミリー・262モデル（FP32 250 + INT8 12）、RIFE 10モデルと
+`--vpp-onnx`向け34ファミリー・263モデル（FP32 251 + INT8 12）、RIFE 10モデルと
 DDD（MIT）・vhs-restore PAL/SECAM（GPL-3.0）を、1コマンドでダウンロード → 変換または展開 →
 INT8量子化 → マニフェスト生成まで実行する。DDDは固定upstreamコミットとcheckpointから
 `export_ddd.py`で再現可能に変換する。
@@ -77,6 +77,7 @@ output/
 ├── hdrtvdm/            # SDRからHDRへの等倍変換
 ├── hdrtvnetpp/
 ├── liveaction/         # 実写修復・2倍拡大モデル（作者のONNXをそのまま配置）
+├── ivme/               # 等倍ノイズ除去
 ├── nnedi3/
 ├── pulse/              # PULSE Fastの2倍拡大モデル
 ├── ravu/
@@ -135,6 +136,7 @@ vhs-restoreは元のPTH重みと変換器を`vhs_restore/source/`にも収録す
 | fsrcnnx | C++ header | 4 | - | 4 |
 | hdrtvdm | PyTorch .pth | 3 | - | 3 |
 | hdrtvnetpp | PyTorch .pth | 2 | - | 2 |
+| ivme | Safetensors | 1 | - | 1 |
 | pulse | ONNX（作者配布） | 1 | - | 1 |
 | liveaction | ONNX（作者配布） | 1 | - | 1 |
 | vhs2hd | ONNX（作者配布） | 1 | - | 1 |
@@ -150,9 +152,9 @@ vhs-restoreは元のPTH重みと変換器を`vhs_restore/source/`にも収録す
 | superimage | PyTorch .pth | 24 | - | 24 |
 | waifu2x | JSON weights | 34 | - | 34 |
 | websr | JSON weights | 9 | - | 9 |
-| **--vpp-onnx合計** | | **250** | **12** | **262** |
+| **--vpp-onnx合計** | | **251** | **12** | **263** |
 
-DDDとvhs-restoreは専用のフィールド処理で使用するため、上記の汎用`--vpp-onnx`合計262には含めない。
+DDDとvhs-restoreは専用のフィールド処理で使用するため、上記の汎用`--vpp-onnx`合計263には含めない。
 DDDの動的H/WのONNX契約は`(1,9,H,W) -> (1,3,H,W)`で、欠落フィールドを出力し、推論後の
 フィールドweaveはエンコーダー側で行う。
 
@@ -196,6 +198,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 - SciPy
 - nncf
 - onnxruntime
+- safetensors
 - einops
 - deform-conv2d-onnx-exporter
 
@@ -213,6 +216,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 | `import_restoration_models.py` | 作者配布のLiveAction、VHS2HD、PULSEをSHA-256・ONNX検証後に配置 |
 | `export_hdrtvdm.py` | 公式TriSegNetの重み3種をSDR→HDR変換用ONNXに変換 |
 | `export_restormer.py` | 作者配布の実写ノイズ除去モデルをRGB等倍ONNXに変換 |
+| `export_ivme.py` | İvme-Denoise-v1の重みから4ch入力のRGB等倍ノイズ除去ONNXを生成 |
 | `export_vhs_restore.py` | PAL/SECAMのCompact重みを動的H/WのRGB等倍修復ONNXに変換 |
 | `export_ddd.py` | 固定MIT DDD checkpointを動的H/Wの`(1,9,H,W) -> (1,3,H,W)`欠落フィールドONNXへ変換 |
 | `export_edvr.py` | EDVR-M REDS x4を5フレーム・15ch入力の固定解像度ONNXへ変換 |
@@ -248,6 +252,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 | Real-CUGAN | MIT | bilibili |
 | Real-ESRGAN | BSD-3-Clause | Xintao Wang |
 | RIFE v4.x | MIT | Megvii, hzwer |
+| İvme-Denoise-v1 | Apache-2.0 | İvmeLabs |
 | PULSE Fast | MIT | Philip Hofmann |
 | LiveActionV1 SPAN | Apache-2.0（NOTICE同梱） | jcj83429 |
 | VHS2HD RealPLKSR | CC-BY-SA-4.0 | starinspace |
@@ -266,7 +271,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 
 ## 生成結果数
 
-デフォルトのパイプラインでは、汎用`--vpp-onnx`モデル262個（FP32 250 + INT8 12）、
+デフォルトのパイプラインでは、汎用`--vpp-onnx`モデル263個（FP32 251 + INT8 12）、
 RIFE 10個、DDD、vhs-restore 2個と各マニフェストを生成する。ST-DeIntは取得も生成もしない。
 
 ## 実写・VHS修復モデル
@@ -286,11 +291,20 @@ NVEncは共有CUDA、QSVEncは共有OpenCLを必須とし、GPUからCPUへ画�
 `export_vhs_restore.py --models-dir <PAL/SECAM重みのディレクトリ> --output <出力ルート>/vhs_restore`を実行する。
 後者は小さな2解像度でPyTorchとONNX Runtimeの数値一致を検証する。
 
-## PULSE Fast
+## PULSE FastとIvme-Denoise-v1
 
-[PULSE Fast（MIT）](https://huggingface.co/Phips/PULSE)はRGB映像をフレームごとに2倍拡大する。
-作者配布のFP32 ONNXをSHA-256で検証し、ライセンスとともに`_main.zip`に収録する。
-展開先を`--vpp-onnx-model-dir`で指定し、`--vpp-onnx model=2x_pulse_fast`で選択する。
+どちらもRGB映像をフレームごとに処理するモデルで、ライセンスとともに`_main.zip`に収録する。
+展開したディレクトリを`--vpp-onnx-model-dir`で指定する。
+
+| 用途 | CLIオプション | 配布元 |
+|---|---|---|
+| 2倍拡大 | `--vpp-onnx model=2x_pulse_fast` | [PULSE Fast（MIT）](https://huggingface.co/Phips/PULSE) |
+| 等倍ノイズ除去 | `--vpp-onnx model=ivme_denoise_v1,noise=15` | [İvme-Denoise-v1（Apache-2.0）](https://huggingface.co/IvmeLabs/Ivme-Denoise-v1) |
+
+PULSEは作者配布のFP32 ONNXをSHA-256で検証して収録する。
+İvmeはガンマ符号化済みのsRGBを前提とし、`noise`で画素値0～255換算のノイズ標準偏差σを指定できる。
+省略時は15で、学習時の範囲は5～50。ONNXはRGBとσ/255を受け取り、幅・高さをそれぞれ8の倍数へ
+反射パディングして処理した後で元の大きさへ戻す。幅・高さはそれぞれ5画素以上。
 
 ## HDRTVDMとRestormer
 
