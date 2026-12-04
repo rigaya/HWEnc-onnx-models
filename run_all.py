@@ -76,6 +76,10 @@ RESTORATION_ONNX = [
     ("https://raw.githubusercontent.com/jcj83429/upscaling/5d8cdd2e17750b64be39ccab3a8763d91128fe15/2xLiveActionV1_SPAN/2xLiveActionV1_SPAN_490000.onnx", "_work/restoration/2xLiveActionV1_SPAN_490000.onnx"),
     ("https://github.com/starinspace/StarinspaceUpscale/releases/download/Models/2xVHS2HD-RealPLKSR.onnx", "_work/restoration/2xVHS2HD-RealPLKSR.onnx"),
 ]
+PULSE_ONNX = (
+    "https://huggingface.co/Phips/PULSE/resolve/88198f08a21166c9b934cdca4760eaf1a250cb9d/onnx/2x_pulse_fast.onnx",
+    "_work/pulse/2x_pulse_fast.onnx",
+)
 RESTORMER_FILES = [
     ("https://raw.githubusercontent.com/swz30/Restormer/68dc6ac472db26f16361150cb7a96a1bc87da93f/basicsr/models/archs/restormer_arch.py",
      "_work/restormer/restormer_arch.py"),
@@ -170,6 +174,7 @@ KAIR_MODELS = [
 
 CONVERT_COMMANDS = [
     ("import_restoration_models.py", ["--models-dir", "{work}/restoration", "--output", "{out}"]),
+    ("import_restoration_models.py", ["--models-dir", "{work}/pulse", "--output", "{out}", "--family", "pulse"]),
     ("export_restormer.py", ["--models-dir", "{work}/restormer", "--output", "{out}/restormer"]),
     ("export_vhs_restore.py", ["--models-dir", "{work}/vhs_restore", "--output", "{out}/vhs_restore"]),
     # --- GLSL based (self-contained, read shaders straight from the repos) ---
@@ -353,8 +358,8 @@ def download_phase(output: Path, dry_run: bool) -> None:
     for url, rel_dest in RESTORATION_ONNX + VHS_RESTORE_WEIGHTS:
         download_file(url, output / rel_dest, dry_run)
 
-    print("  Restormerのモデルをダウンロード...")
-    for url, rel_dest in RESTORMER_FILES:
+    print("  PULSEとRestormerのモデルをダウンロード...")
+    for url, rel_dest in [PULSE_ONNX, *RESTORMER_FILES]:
         download_file(url, output / rel_dest, dry_run)
 
     print("  Downloading EDSR baseline weights...")
@@ -608,6 +613,7 @@ LICENSE_MAP = {
     "hdrtvnetpp": "hdrtvnetpp.txt",
     "hdrtvdm": "hdrtvdm.txt",
     "liveaction": "liveaction.txt",
+    "pulse": "pulse.txt",
     "restormer": "restormer.txt",
     "vhs2hd": "vhs2hd.txt",
     "vhs_restore": "vhs_restore.txt",
@@ -680,7 +686,7 @@ def generate_models_json(output: Path, dry_run: bool) -> None:
             entry["frames"] = 5
         if key.endswith("_ycbcr"):
             entry["colorspace"] = "ycbcr"
-        if rel.parts[0] == "restormer":
+        if rel.parts[0] in {"pulse", "restormer"}:
             entry["colorspace"] = "rgb"
         if rel.parts[0] in {"hdrtvnetpp", "hdrtvdm"}:
             entry["colorspace"] = "rgb"

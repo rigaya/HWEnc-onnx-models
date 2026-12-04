@@ -7,7 +7,7 @@ QSVEnc / NVEnc / VCEEnc. NVEnc/QSVEncのONNXデインターレーサーは次を
 `--vpp-onnx-deint`、VHSフィールド修復は`--vpp-vhs-restore`を使用する。
 内部台帳は`onnx_deint_models.json`を共有する。
 
-汎用`--vpp-onnx`の32ファミリー・261モデル（FP32 249 + INT8 12）、RIFE 10モデル、
+汎用`--vpp-onnx`の33ファミリー・262モデル（FP32 250 + INT8 12）、RIFE 10モデル、
 DDD（MIT）、vhs-restore PAL/SECAM（GPL-3.0）を一括生成する。
 DDD is downloaded from a fixed upstream commit and converted from its pinned
 checkpoint with `export_ddd.py`.
@@ -79,6 +79,7 @@ output/
 ├── hdrtvdm/            # SDRからHDRへの等倍変換
 ├── hdrtvnetpp/
 ├── nnedi3/
+├── pulse/              # PULSE Fastの2倍拡大モデル
 ├── ravu/
 ├── realcugan/
 ├── realesrgan/
@@ -131,6 +132,7 @@ ST-DeInt download, conversion, and manifest generation are all skipped.
 | fsrcnnx | C++ header | 4 | - | 4 |
 | hdrtvdm | PyTorch .pth | 3 | - | 3 |
 | hdrtvnetpp | PyTorch .pth | 2 | - | 2 |
+| pulse | ONNX（作者配布） | 1 | - | 1 |
 | liveaction | ONNX（作者配布） | 1 | - | 1 |
 | vhs2hd | ONNX（作者配布） | 1 | - | 1 |
 | vhs_restore | PyTorch .pth | 2 | - | 2 |
@@ -145,7 +147,7 @@ ST-DeInt download, conversion, and manifest generation are all skipped.
 | superimage | PyTorch .pth | 24 | - | 24 |
 | waifu2x | JSON weights | 34 | - | 34 |
 | websr | JSON weights | 9 | - | 9 |
-| **--vpp-onnx Total** | | **249** | **12** | **261** |
+| **--vpp-onnx Total** | | **250** | **12** | **262** |
 
 DDD is a dedicated deinterlacer model and is not included in the generic
 `--vpp-onnx` total above. Its dynamic-H/W ONNX contract is
@@ -242,6 +244,7 @@ A `LICENSE.txt` is placed in each `<family>/` directory with full provenance det
 | Real-CUGAN | MIT | bilibili |
 | Real-ESRGAN | BSD-3-Clause | Xintao Wang |
 | RIFE v4.x | MIT | Megvii, hzwer |
+| PULSE Fast | MIT | Philip Hofmann |
 | LiveActionV1 SPAN | Apache-2.0（NOTICE同梱） | jcj83429 |
 | VHS2HD RealPLKSR | CC-BY-SA-4.0 | starinspace |
 | vhs-restore PAL/SECAM | GPL-3.0 | itewreed |
@@ -259,7 +262,7 @@ The conversion scripts in this repository are licensed under the MIT License.
 
 ## Generated result counts
 
-標準パイプラインは汎用`--vpp-onnx`の261モデル（FP32 249 + INT8 12）、RIFE 10モデル、
+標準パイプラインは汎用`--vpp-onnx`の262モデル（FP32 250 + INT8 12）、RIFE 10モデル、
 DDD、vhs-restore 2モデルと各マニフェストを生成する。ST-DeIntは取得・生成しない。
 
 ## 実写・VHS修復モデルの追加
@@ -278,6 +281,12 @@ ONNXはフィールド修復を担当し、インタレ解除は既存のGPU版B
 `onnx_models_<version>_deint.zip`にDDD、vhs-restore、各ライセンスと共通マニフェストを収録する。
 GPLモデルの元のPTH重みと再現用変換器は`vhs_restore/source/`に同梱する。
 旧DDD専用アーカイブを使っている場合も、新しいデインターレース用アーカイブを同じディレクトリに展開する。
+
+## PULSE Fast
+
+[PULSE Fast（MIT）](https://huggingface.co/Phips/PULSE)はRGB映像をフレームごとに2倍拡大する。
+作者配布のFP32 ONNXをSHA-256で検証し、ライセンスとともに`_main.zip`に収録する。
+展開先を`--vpp-onnx-model-dir`で指定し、`--vpp-onnx model=2x_pulse_fast`で選択する。
 
 ## HDRTVDMとRestormer
 

@@ -5,7 +5,7 @@ ONNXモデルのビルドツール群。NVEnc/QSVEncのONNXデインターレー
 `--vpp-onnx-deint`、VHSフィールド修復は`--vpp-vhs-restore`を使用する。
 モデルの内部台帳は`onnx_deint_models.json`を共有する。
 
-`--vpp-onnx`向け32ファミリー・261モデル（FP32 249 + INT8 12）、RIFE 10モデルと
+`--vpp-onnx`向け33ファミリー・262モデル（FP32 250 + INT8 12）、RIFE 10モデルと
 DDD（MIT）・vhs-restore PAL/SECAM（GPL-3.0）を、1コマンドでダウンロード → 変換または展開 →
 INT8量子化 → マニフェスト生成まで実行する。DDDは固定upstreamコミットとcheckpointから
 `export_ddd.py`で再現可能に変換する。
@@ -78,6 +78,7 @@ output/
 ├── hdrtvnetpp/
 ├── liveaction/         # 実写修復・2倍拡大モデル（作者のONNXをそのまま配置）
 ├── nnedi3/
+├── pulse/              # PULSE Fastの2倍拡大モデル
 ├── ravu/
 ├── realcugan/
 ├── realesrgan/
@@ -134,6 +135,7 @@ vhs-restoreは元のPTH重みと変換器を`vhs_restore/source/`にも収録す
 | fsrcnnx | C++ header | 4 | - | 4 |
 | hdrtvdm | PyTorch .pth | 3 | - | 3 |
 | hdrtvnetpp | PyTorch .pth | 2 | - | 2 |
+| pulse | ONNX（作者配布） | 1 | - | 1 |
 | liveaction | ONNX（作者配布） | 1 | - | 1 |
 | vhs2hd | ONNX（作者配布） | 1 | - | 1 |
 | vhs_restore | PyTorch .pth | 2 | - | 2 |
@@ -148,9 +150,9 @@ vhs-restoreは元のPTH重みと変換器を`vhs_restore/source/`にも収録す
 | superimage | PyTorch .pth | 24 | - | 24 |
 | waifu2x | JSON weights | 34 | - | 34 |
 | websr | JSON weights | 9 | - | 9 |
-| **--vpp-onnx合計** | | **249** | **12** | **261** |
+| **--vpp-onnx合計** | | **250** | **12** | **262** |
 
-DDDとvhs-restoreは専用のフィールド処理で使用するため、上記の汎用`--vpp-onnx`合計261には含めない。
+DDDとvhs-restoreは専用のフィールド処理で使用するため、上記の汎用`--vpp-onnx`合計262には含めない。
 DDDの動的H/WのONNX契約は`(1,9,H,W) -> (1,3,H,W)`で、欠落フィールドを出力し、推論後の
 フィールドweaveはエンコーダー側で行う。
 
@@ -208,7 +210,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 | `setup_env.bat` | Python venv セットアップ (Windows) |
 | `quantize_int8.py` | nncf による INT8 量子化 |
 | `export_*.py` | 各ファミリーの FP32 ONNX 変換スクリプト |
-| `import_restoration_models.py` | 作者配布のLiveAction/VHS2HDをSHA-256・ONNX検証後に配置 |
+| `import_restoration_models.py` | 作者配布のLiveAction、VHS2HD、PULSEをSHA-256・ONNX検証後に配置 |
 | `export_hdrtvdm.py` | 公式TriSegNetの重み3種をSDR→HDR変換用ONNXに変換 |
 | `export_restormer.py` | 作者配布の実写ノイズ除去モデルをRGB等倍ONNXに変換 |
 | `export_vhs_restore.py` | PAL/SECAMのCompact重みを動的H/WのRGB等倍修復ONNXに変換 |
@@ -246,6 +248,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 | Real-CUGAN | MIT | bilibili |
 | Real-ESRGAN | BSD-3-Clause | Xintao Wang |
 | RIFE v4.x | MIT | Megvii, hzwer |
+| PULSE Fast | MIT | Philip Hofmann |
 | LiveActionV1 SPAN | Apache-2.0（NOTICE同梱） | jcj83429 |
 | VHS2HD RealPLKSR | CC-BY-SA-4.0 | starinspace |
 | vhs-restore PAL/SECAM | GPL-3.0 | itewreed |
@@ -263,7 +266,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 
 ## 生成結果数
 
-デフォルトのパイプラインでは、汎用`--vpp-onnx`モデル261個（FP32 249 + INT8 12）、
+デフォルトのパイプラインでは、汎用`--vpp-onnx`モデル262個（FP32 250 + INT8 12）、
 RIFE 10個、DDD、vhs-restore 2個と各マニフェストを生成する。ST-DeIntは取得も生成もしない。
 
 ## 実写・VHS修復モデル
@@ -282,6 +285,12 @@ NVEncは共有CUDA、QSVEncは共有OpenCLを必須とし、GPUからCPUへ画�
 `import_restoration_models.py --models-dir <配布済みONNXのディレクトリ> --output <出力ルート>`と
 `export_vhs_restore.py --models-dir <PAL/SECAM重みのディレクトリ> --output <出力ルート>/vhs_restore`を実行する。
 後者は小さな2解像度でPyTorchとONNX Runtimeの数値一致を検証する。
+
+## PULSE Fast
+
+[PULSE Fast（MIT）](https://huggingface.co/Phips/PULSE)はRGB映像をフレームごとに2倍拡大する。
+作者配布のFP32 ONNXをSHA-256で検証し、ライセンスとともに`_main.zip`に収録する。
+展開先を`--vpp-onnx-model-dir`で指定し、`--vpp-onnx model=2x_pulse_fast`で選択する。
 
 ## HDRTVDMとRestormer
 
