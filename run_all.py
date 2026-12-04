@@ -65,6 +65,7 @@ REPOS = [
     ("FBCNN", "https://github.com/jiaxi-jiang/FBCNN/archive/refs/heads/main.zip", "_work/repos/FBCNN"),
     ("mpv-prescalers", "https://github.com/bjin/mpv-prescalers/archive/refs/heads/source.zip", "_work/repos/mpv-prescalers"),
     ("HDRTVNet-plus", "https://github.com/xiaom233/HDRTVNet-plus/archive/refs/heads/main.zip", "_work/repos/HDRTVNet-plus"),
+    ("HDRTVDM", "https://codeload.github.com/AndreGuo/HDRTVDM/zip/886e1023cfc621e6ad0ebfe7442fca593f94bf5f", "_work/repos/HDRTVDM"),
     # DDD は upstream の固定コミットから取得し、export_ddd.py で再現可能に変換する。
     ("DDD", "https://github.com/vincentvdschaft/Disney-Deep-Deinterlacing/archive/ea3442a2a403b91f950a6f4688e872ed0fe60460.zip", "_work/repos/DDD"),
     ("BasicSR", "https://github.com/XPixelGroup/BasicSR/archive/refs/tags/v1.4.2.zip", "_work/repos/BasicSR"),
@@ -202,6 +203,7 @@ CONVERT_COMMANDS = [
 
     # --- SDR-to-HDR (HDRTVNet++ の学習済み重み, MIT) ---
     ("export_hdrtvnetpp.py", ["--repo-root", "{repos}/HDRTVNet-plus", "--weights-dir", "{repos}/HDRTVNet-plus/pretrained_models", "--output", "{out}/hdrtvnetpp"]),
+    ("export_hdrtvdm.py", ["--repo-root", "{repos}/HDRTVDM", "--output", "{out}/hdrtvdm"]),
     # Disney Deep Deinterlacing (MIT、固定コミットの checkpoint SHA-256 を検証)
     ("export_ddd.py", ["--checkpoint", "{repos}/DDD/pretrained_checkpoint/model_state_dict.pt", "--output", "{out}/ddd"]),
     # RIFE is distributed as verified prebuilt ONNX files in the upstream archive.
@@ -593,6 +595,7 @@ LICENSE_MAP = {
     "fbcnn": "fbcnn.txt",
     "fsrcnnx": "fsrcnnx.txt",
     "hdrtvnetpp": "hdrtvnetpp.txt",
+    "hdrtvdm": "hdrtvdm.txt",
     "liveaction": "liveaction.txt",
     "vhs2hd": "vhs2hd.txt",
     "vhs_restore": "vhs_restore.txt",
@@ -659,13 +662,13 @@ def generate_models_json(output: Path, dry_run: bool) -> None:
             print(f"  [DUP] key '{key}' already registered, skipping {rel}")
             continue
         entry = {"path": str(rel.as_posix())}
-        if rel.parts[0] == "nnedi3":
+        if rel.parts[0] in {"nnedi3", "hdrtvdm"}:
             entry["fp32"] = True
         if rel.parts[0] == "edvr":
             entry["frames"] = 5
         if key.endswith("_ycbcr"):
             entry["colorspace"] = "ycbcr"
-        if rel.parts[0] == "hdrtvnetpp":
+        if rel.parts[0] in {"hdrtvnetpp", "hdrtvdm"}:
             entry["colorspace"] = "rgb"
             entry["colormatrix_out"] = "bt2020nc"
         models[key] = entry

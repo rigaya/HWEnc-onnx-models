@@ -158,5 +158,22 @@ class OnnxDeintManifestTest(unittest.TestCase):
             self.assertFalse(output.exists())
 
 
+class RgbManifestTest(unittest.TestCase):
+    def test_hdrtvdm_sets_output_matrix(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir)
+            hdrtvdm = output / "hdrtvdm/hdrtvdm_3dm.onnx"
+            hdrtvdm.parent.mkdir()
+            hdrtvdm.write_bytes(b"test")
+
+            run_all.generate_models_json(output, dry_run=False)
+
+            models = read_manifest(output, "models.json")["models"]
+            self.assertEqual(models["hdrtvdm_3dm"], {
+                "path": "hdrtvdm/hdrtvdm_3dm.onnx", "colorspace": "rgb", "fp32": True,
+                "colormatrix_out": "bt2020nc",
+            })
+
+
 if __name__ == "__main__":
     unittest.main()

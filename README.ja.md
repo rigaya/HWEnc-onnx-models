@@ -5,7 +5,7 @@ ONNXモデルのビルドツール群。NVEnc/QSVEncのONNXデインターレー
 `--vpp-onnx-deint`、VHSフィールド修復は`--vpp-vhs-restore`を使用する。
 モデルの内部台帳は`onnx_deint_models.json`を共有する。
 
-`--vpp-onnx`向け30ファミリー・257モデル（FP32 245 + INT8 12）、RIFE 10モデルと
+`--vpp-onnx`向け31ファミリー・260モデル（FP32 248 + INT8 12）、RIFE 10モデルと
 DDD（MIT）・vhs-restore PAL/SECAM（GPL-3.0）を、1コマンドでダウンロード → 変換または展開 →
 INT8量子化 → マニフェスト生成まで実行する。DDDは固定upstreamコミットとcheckpointから
 `export_ddd.py`で再現可能に変換する。
@@ -74,6 +74,7 @@ output/
 ├── fdncnn/
 ├── ffdnet/
 ├── fsrcnnx/
+├── hdrtvdm/            # SDRからHDRへの等倍変換
 ├── hdrtvnetpp/
 ├── liveaction/         # 実写修復・2倍拡大モデル（作者のONNXをそのまま配置）
 ├── nnedi3/
@@ -130,6 +131,7 @@ vhs-restoreは元のPTH重みと変換器を`vhs_restore/source/`にも収録す
 | ffdnet | PyTorch .pth | 4 | - | 4 |
 | fbcnn | PyTorch .pth | 4 | - | 4 |
 | fsrcnnx | C++ header | 4 | - | 4 |
+| hdrtvdm | PyTorch .pth | 3 | - | 3 |
 | hdrtvnetpp | PyTorch .pth | 2 | - | 2 |
 | liveaction | ONNX（作者配布） | 1 | - | 1 |
 | vhs2hd | ONNX（作者配布） | 1 | - | 1 |
@@ -144,9 +146,9 @@ vhs-restoreは元のPTH重みと変換器を`vhs_restore/source/`にも収録す
 | superimage | PyTorch .pth | 24 | - | 24 |
 | waifu2x | JSON weights | 34 | - | 34 |
 | websr | JSON weights | 9 | - | 9 |
-| **--vpp-onnx合計** | | **245** | **12** | **257** |
+| **--vpp-onnx合計** | | **248** | **12** | **260** |
 
-DDDとvhs-restoreは専用のフィールド処理で使用するため、上記の汎用`--vpp-onnx`合計257には含めない。
+DDDとvhs-restoreは専用のフィールド処理で使用するため、上記の汎用`--vpp-onnx`合計260には含めない。
 DDDの動的H/WのONNX契約は`(1,9,H,W) -> (1,3,H,W)`で、欠落フィールドを出力し、推論後の
 フィールドweaveはエンコーダー側で行う。
 
@@ -190,6 +192,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 - SciPy
 - nncf
 - onnxruntime
+- einops
 - deform-conv2d-onnx-exporter
 
 `setup_env.sh` (Linux) / `setup_env.bat` (Windows) が venv の作成と依存関係のインストールを行う。
@@ -204,6 +207,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 | `quantize_int8.py` | nncf による INT8 量子化 |
 | `export_*.py` | 各ファミリーの FP32 ONNX 変換スクリプト |
 | `import_restoration_models.py` | 作者配布のLiveAction/VHS2HDをSHA-256・ONNX検証後に配置 |
+| `export_hdrtvdm.py` | 公式TriSegNetの重み3種をSDR→HDR変換用ONNXに変換 |
 | `export_vhs_restore.py` | PAL/SECAMのCompact重みを動的H/WのRGB等倍修復ONNXに変換 |
 | `export_ddd.py` | 固定MIT DDD checkpointを動的H/Wの`(1,9,H,W) -> (1,3,H,W)`欠落フィールドONNXへ変換 |
 | `export_edvr.py` | EDVR-M REDS x4を5フレーム・15ch入力の固定解像度ONNXへ変換 |
@@ -229,6 +233,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 | EDSR | MIT | Sanghyun Son |
 | EDVR | Apache-2.0 | BasicSR Authors / OpenMMLab |
 | FSRCNNX | **GPL-3.0** (igvの学習済み重み) | igv, nessotrin, TianZerL |
+| HDRTVDM | MPL-2.0 | Cheng Guoほか |
 | HDRTVNet++ | MIT | Hoven Li |
 | FBCNN | Apache-2.0 | Jiaxi Jiang, Kai Zhang, Radu Timofte |
 | NAFNet | MIT | megvii-model |
@@ -254,7 +259,7 @@ nncf (Neural Network Compression Framework) の Post-Training Quantization で F
 
 ## 生成結果数
 
-デフォルトのパイプラインでは、汎用`--vpp-onnx`モデル257個（FP32 245 + INT8 12）、
+デフォルトのパイプラインでは、汎用`--vpp-onnx`モデル260個（FP32 248 + INT8 12）、
 RIFE 10個、DDD、vhs-restore 2個と各マニフェストを生成する。ST-DeIntは取得も生成もしない。
 
 ## 実写・VHS修復モデル
@@ -273,3 +278,18 @@ NVEncは共有CUDA、QSVEncは共有OpenCLを必須とし、GPUからCPUへ画�
 `import_restoration_models.py --models-dir <配布済みONNXのディレクトリ> --output <出力ルート>`と
 `export_vhs_restore.py --models-dir <PAL/SECAM重みのディレクトリ> --output <出力ルート>/vhs_restore`を実行する。
 後者は小さな2解像度でPyTorchとONNX Runtimeの数値一致を検証する。
+
+## HDRTVDM
+
+[公式リポジトリ](https://github.com/AndreGuo/HDRTVDM)からTriSegNetと学習済み重みを取得し、
+BT.709のSDRからBT.2020/PQのHDRへ変換する。入力の色行列と出力ファイルのHDRメタデータを指定する。
+
+```text
+--vpp-onnx model=hdrtvdm,colormatrix=bt709 --output-depth 10 --colormatrix bt2020nc --colorprim bt2020 --transfer smpte2084
+```
+
+| 登録名 | 公式チェックポイント |
+|---|---|
+| `hdrtvdm` | `params.pth`（HDRTV1K向け） |
+| `hdrtvdm_3dm` | `params_3DM.pth`（論文と同じ3種類の劣化モデルで学習） |
+| `hdrtvdm_davinci` | `params_DaVinci.pth`（DaVinciの劣化モデルで学習） |

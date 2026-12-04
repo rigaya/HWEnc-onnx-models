@@ -7,7 +7,7 @@ QSVEnc / NVEnc / VCEEnc. NVEnc/QSVEncのONNXデインターレーサーは次を
 `--vpp-onnx-deint`、VHSフィールド修復は`--vpp-vhs-restore`を使用する。
 内部台帳は`onnx_deint_models.json`を共有する。
 
-汎用`--vpp-onnx`の30ファミリー・257モデル（FP32 245 + INT8 12）、RIFE 10モデル、
+汎用`--vpp-onnx`の31ファミリー・260モデル（FP32 248 + INT8 12）、RIFE 10モデル、
 DDD（MIT）、vhs-restore PAL/SECAM（GPL-3.0）を一括生成する。
 DDD is downloaded from a fixed upstream commit and converted from its pinned
 checkpoint with `export_ddd.py`.
@@ -76,6 +76,7 @@ output/
 ├── fdncnn/
 ├── ffdnet/
 ├── fsrcnnx/
+├── hdrtvdm/            # SDRからHDRへの等倍変換
 ├── hdrtvnetpp/
 ├── nnedi3/
 ├── ravu/
@@ -127,6 +128,7 @@ ST-DeInt download, conversion, and manifest generation are all skipped.
 | ffdnet | PyTorch .pth | 4 | - | 4 |
 | fbcnn | PyTorch .pth | 4 | - | 4 |
 | fsrcnnx | C++ header | 4 | - | 4 |
+| hdrtvdm | PyTorch .pth | 3 | - | 3 |
 | hdrtvnetpp | PyTorch .pth | 2 | - | 2 |
 | liveaction | ONNX（作者配布） | 1 | - | 1 |
 | vhs2hd | ONNX（作者配布） | 1 | - | 1 |
@@ -141,7 +143,7 @@ ST-DeInt download, conversion, and manifest generation are all skipped.
 | superimage | PyTorch .pth | 24 | - | 24 |
 | waifu2x | JSON weights | 34 | - | 34 |
 | websr | JSON weights | 9 | - | 9 |
-| **--vpp-onnx Total** | | **245** | **12** | **257** |
+| **--vpp-onnx Total** | | **248** | **12** | **260** |
 
 DDD is a dedicated deinterlacer model and is not included in the generic
 `--vpp-onnx` total above. Its dynamic-H/W ONNX contract is
@@ -190,6 +192,7 @@ Generates INT8 ONNX from FP32 ONNX using nncf (Neural Network Compression Framew
 - SciPy
 - nncf
 - onnxruntime
+- einops
 - deform-conv2d-onnx-exporter
 
 `setup_env.sh` (Linux) or `setup_env.bat` (Windows) creates the venv and installs all dependencies.
@@ -227,6 +230,7 @@ A `LICENSE.txt` is placed in each `<family>/` directory with full provenance det
 | EDSR | MIT | Sanghyun Son |
 | EDVR | Apache-2.0 | BasicSR Authors / OpenMMLab |
 | FSRCNNX | **GPL-3.0** (igv's trained weights) | igv, nessotrin, TianZerL |
+| HDRTVDM | MPL-2.0 | Cheng Guoほか |
 | HDRTVNet++ | MIT | Hoven Li |
 | FBCNN | Apache-2.0 | Jiaxi Jiang, Kai Zhang, Radu Timofte |
 | NAFNet | MIT | megvii-model |
@@ -252,7 +256,7 @@ The conversion scripts in this repository are licensed under the MIT License.
 
 ## Generated result counts
 
-標準パイプラインは汎用`--vpp-onnx`の257モデル（FP32 245 + INT8 12）、RIFE 10モデル、
+標準パイプラインは汎用`--vpp-onnx`の260モデル（FP32 248 + INT8 12）、RIFE 10モデル、
 DDD、vhs-restore 2モデルと各マニフェストを生成する。ST-DeIntは取得・生成しない。
 
 ## 実写・VHS修復モデルの追加
@@ -271,3 +275,8 @@ ONNXはフィールド修復を担当し、インタレ解除は既存のGPU版B
 `onnx_models_<version>_deint.zip`にDDD、vhs-restore、各ライセンスと共通マニフェストを収録する。
 GPLモデルの元のPTH重みと再現用変換器は`vhs_restore/source/`に同梱する。
 旧DDD専用アーカイブを使っている場合も、新しいデインターレース用アーカイブを同じディレクトリに展開する。
+
+## HDRTVDM
+
+HDRTVDMは`hdrtvdm`、`hdrtvdm_3dm`、`hdrtvdm_davinci`をBT.709 SDRからBT.2020/PQへの変換に使用する。
+[コマンド例とモデルの出典](README.ja.md#hdrtvdm)は日本語版を参照。
