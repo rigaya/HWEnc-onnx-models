@@ -76,6 +76,12 @@ RESTORATION_ONNX = [
     ("https://raw.githubusercontent.com/jcj83429/upscaling/5d8cdd2e17750b64be39ccab3a8763d91128fe15/2xLiveActionV1_SPAN/2xLiveActionV1_SPAN_490000.onnx", "_work/restoration/2xLiveActionV1_SPAN_490000.onnx"),
     ("https://github.com/starinspace/StarinspaceUpscale/releases/download/Models/2xVHS2HD-RealPLKSR.onnx", "_work/restoration/2xVHS2HD-RealPLKSR.onnx"),
 ]
+RESTORMER_FILES = [
+    ("https://raw.githubusercontent.com/swz30/Restormer/68dc6ac472db26f16361150cb7a96a1bc87da93f/basicsr/models/archs/restormer_arch.py",
+     "_work/restormer/restormer_arch.py"),
+    ("https://huggingface.co/spaces/swzamir/Restormer/resolve/e84ed63364332633d10d3aacd7d228ef756ba936/real_denoising.pt",
+     "_work/restormer/real_denoising.pt"),
+]
 VHS_RESTORE_WEIGHTS = [
     (f"https://raw.githubusercontent.com/itewreed/vhs-decode-tools/a8ed1a7fc0070d671b3ff2204e655a8c36c8e3fd/1x_vhs-restore_{system}_compact_80k.pth", f"_work/vhs_restore/1x_vhs-restore_{system}_compact_80k.pth")
     for system in ("pal", "secam")
@@ -164,6 +170,7 @@ KAIR_MODELS = [
 
 CONVERT_COMMANDS = [
     ("import_restoration_models.py", ["--models-dir", "{work}/restoration", "--output", "{out}"]),
+    ("export_restormer.py", ["--models-dir", "{work}/restormer", "--output", "{out}/restormer"]),
     ("export_vhs_restore.py", ["--models-dir", "{work}/vhs_restore", "--output", "{out}/vhs_restore"]),
     # --- GLSL based (self-contained, read shaders straight from the repos) ---
     ("export_acnet.py", ["--glsl-dir", "{repos}/ACNetGLSL/glsl/acnet", "--output", "{out}/acnet"]),
@@ -344,6 +351,10 @@ def download_phase(output: Path, dry_run: bool) -> None:
 
     print("  実写・VHS修復モデルをダウンロード...")
     for url, rel_dest in RESTORATION_ONNX + VHS_RESTORE_WEIGHTS:
+        download_file(url, output / rel_dest, dry_run)
+
+    print("  Restormerのモデルをダウンロード...")
+    for url, rel_dest in RESTORMER_FILES:
         download_file(url, output / rel_dest, dry_run)
 
     print("  Downloading EDSR baseline weights...")
@@ -597,6 +608,7 @@ LICENSE_MAP = {
     "hdrtvnetpp": "hdrtvnetpp.txt",
     "hdrtvdm": "hdrtvdm.txt",
     "liveaction": "liveaction.txt",
+    "restormer": "restormer.txt",
     "vhs2hd": "vhs2hd.txt",
     "vhs_restore": "vhs_restore.txt",
     "nnedi3": "nnedi3.txt",
@@ -662,12 +674,14 @@ def generate_models_json(output: Path, dry_run: bool) -> None:
             print(f"  [DUP] key '{key}' already registered, skipping {rel}")
             continue
         entry = {"path": str(rel.as_posix())}
-        if rel.parts[0] in {"nnedi3", "hdrtvdm"}:
+        if rel.parts[0] in {"nnedi3", "hdrtvdm", "restormer"}:
             entry["fp32"] = True
         if rel.parts[0] == "edvr":
             entry["frames"] = 5
         if key.endswith("_ycbcr"):
             entry["colorspace"] = "ycbcr"
+        if rel.parts[0] == "restormer":
+            entry["colorspace"] = "rgb"
         if rel.parts[0] in {"hdrtvnetpp", "hdrtvdm"}:
             entry["colorspace"] = "rgb"
             entry["colormatrix_out"] = "bt2020nc"

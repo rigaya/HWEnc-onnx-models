@@ -7,7 +7,7 @@ QSVEnc / NVEnc / VCEEnc. NVEnc/QSVEncのONNXデインターレーサーは次を
 `--vpp-onnx-deint`、VHSフィールド修復は`--vpp-vhs-restore`を使用する。
 内部台帳は`onnx_deint_models.json`を共有する。
 
-汎用`--vpp-onnx`の31ファミリー・260モデル（FP32 248 + INT8 12）、RIFE 10モデル、
+汎用`--vpp-onnx`の32ファミリー・261モデル（FP32 249 + INT8 12）、RIFE 10モデル、
 DDD（MIT）、vhs-restore PAL/SECAM（GPL-3.0）を一括生成する。
 DDD is downloaded from a fixed upstream commit and converted from its pinned
 checkpoint with `export_ddd.py`.
@@ -82,6 +82,7 @@ output/
 ├── ravu/
 ├── realcugan/
 ├── realesrgan/
+├── restormer/          # 実写ノイズ除去
 ├── rife/               # --vpp-rife-ov models; excluded from models.json
 ├── ddd/                # generated DDD.onnx and LICENSE.txt
 ├── srmd/
@@ -138,12 +139,13 @@ ST-DeInt download, conversion, and manifest generation are all skipped.
 | ravu | Python weights | 21 | - | 21 |
 | realcugan | PyTorch .pth | 12 | 2 | 14 |
 | realesrgan | PyTorch .pth | 8 | 2 | 10 |
+| restormer | TorchScript .pt | 1 | - | 1 |
 | rife | upstream ONNX archive | 10 | - | 10 |
 | srmd | PyTorch .pth | 6 | - | 6 |
 | superimage | PyTorch .pth | 24 | - | 24 |
 | waifu2x | JSON weights | 34 | - | 34 |
 | websr | JSON weights | 9 | - | 9 |
-| **--vpp-onnx Total** | | **248** | **12** | **260** |
+| **--vpp-onnx Total** | | **249** | **12** | **261** |
 
 DDD is a dedicated deinterlacer model and is not included in the generic
 `--vpp-onnx` total above. Its dynamic-H/W ONNX contract is
@@ -231,6 +233,7 @@ A `LICENSE.txt` is placed in each `<family>/` directory with full provenance det
 | EDVR | Apache-2.0 | BasicSR Authors / OpenMMLab |
 | FSRCNNX | **GPL-3.0** (igv's trained weights) | igv, nessotrin, TianZerL |
 | HDRTVDM | MPL-2.0 | Cheng Guoほか |
+| Restormer実写ノイズ除去 | コードMIT、重みAFL-3.0 | Syed Waqas Zamirほか |
 | HDRTVNet++ | MIT | Hoven Li |
 | FBCNN | Apache-2.0 | Jiaxi Jiang, Kai Zhang, Radu Timofte |
 | NAFNet | MIT | megvii-model |
@@ -256,7 +259,7 @@ The conversion scripts in this repository are licensed under the MIT License.
 
 ## Generated result counts
 
-標準パイプラインは汎用`--vpp-onnx`の260モデル（FP32 248 + INT8 12）、RIFE 10モデル、
+標準パイプラインは汎用`--vpp-onnx`の261モデル（FP32 249 + INT8 12）、RIFE 10モデル、
 DDD、vhs-restore 2モデルと各マニフェストを生成する。ST-DeIntは取得・生成しない。
 
 ## 実写・VHS修復モデルの追加
@@ -276,7 +279,8 @@ ONNXはフィールド修復を担当し、インタレ解除は既存のGPU版B
 GPLモデルの元のPTH重みと再現用変換器は`vhs_restore/source/`に同梱する。
 旧DDD専用アーカイブを使っている場合も、新しいデインターレース用アーカイブを同じディレクトリに展開する。
 
-## HDRTVDM
+## HDRTVDMとRestormer
 
 HDRTVDMは`hdrtvdm`、`hdrtvdm_3dm`、`hdrtvdm_davinci`をBT.709 SDRからBT.2020/PQへの変換に使用する。
-[コマンド例とモデルの出典](README.ja.md#hdrtvdm)は日本語版を参照。
+Restormerの実写ノイズ除去は`--vpp-onnx model=restormer_real_denoising`で選択する。
+[出力メタデータを含むコマンド例とモデルの出典](README.ja.md#hdrtvdmとrestormer)は日本語版を参照。

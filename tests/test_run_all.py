@@ -159,12 +159,14 @@ class OnnxDeintManifestTest(unittest.TestCase):
 
 
 class RgbManifestTest(unittest.TestCase):
-    def test_hdrtvdm_sets_output_matrix(self) -> None:
+    def test_hdrtvdm_sets_output_matrix_and_restormer_keeps_input_matrix(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             output = Path(temp_dir)
             hdrtvdm = output / "hdrtvdm/hdrtvdm_3dm.onnx"
-            hdrtvdm.parent.mkdir()
-            hdrtvdm.write_bytes(b"test")
+            restormer = output / "restormer/restormer_real_denoising.onnx"
+            for path in (hdrtvdm, restormer):
+                path.parent.mkdir()
+                path.write_bytes(b"test")
 
             run_all.generate_models_json(output, dry_run=False)
 
@@ -172,6 +174,9 @@ class RgbManifestTest(unittest.TestCase):
             self.assertEqual(models["hdrtvdm_3dm"], {
                 "path": "hdrtvdm/hdrtvdm_3dm.onnx", "colorspace": "rgb", "fp32": True,
                 "colormatrix_out": "bt2020nc",
+            })
+            self.assertEqual(models["restormer_real_denoising"], {
+                "path": "restormer/restormer_real_denoising.onnx", "colorspace": "rgb", "fp32": True,
             })
 
 
